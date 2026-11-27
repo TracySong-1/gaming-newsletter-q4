@@ -32,7 +32,10 @@
       <p>Delta Force is a free-to-play tactical shooter. Our data shows that it is <strong>the third most frequently launched game on OMEN Gaming Hub in China</strong>.</p>
       <p>Building on that interest, we partnered with <strong>IEC, Quanta, Foxconn, LUX, HQ, and Wistron</strong> to launch <em>Delta Force: Escort Operation</em>. We’re livestreaming the series on <strong>WeChat Channels</strong> and <strong>Bilibili</strong> throughout the event.</p>
       <p>Jo kicked off the series with the opening remarks featured in the video below.</p>
-      <video controls playsinline preload="none" poster="assets/escort-launch.webp" src="assets/escort-launch.mp4" aria-label="Jo’s opening remarks with Chinese and English subtitles"><a href="assets/escort-launch.mp4">Watch Jo’s opening remarks</a></video>
+      <video id="opening-video" playsinline preload="none" poster="assets/escort-launch.webp" data-src="assets/escort-launch-web.mp4" aria-label="Jo’s opening remarks with Chinese and English subtitles"></video>
+      <span id="video-status" role="status">Preparing video…</span>
+      <button id="video-retry" type="button" hidden>Retry video download</button>
+      <noscript><a href="assets/escort-launch-web.mp4">Watch Jo’s opening remarks</a></noscript>
     </div>
   </article>
   <article id="social"><h2>Social Media</h2>
@@ -51,4 +54,42 @@
   </article>
   <footer>ANOTHER WORLD ENDLESS FUN !</footer>
 </main>
+<script>
+const video = document.getElementById('opening-video');
+const statusText = document.getElementById('video-status');
+const retry = document.getElementById('video-retry');
+let objectUrl;
+function failed() {
+  video.controls = false;
+  statusText.textContent = 'The video could not be loaded.';
+  retry.hidden = false;
+}
+async function prepareVideo() {
+  retry.hidden = true;
+  statusText.textContent = 'Loading video…';
+  try {
+    if (location.protocol === 'file:') {
+      video.src = video.dataset.src;
+    } else {
+      const response = await fetch(video.dataset.src);
+      if (!response.ok) throw new Error(`Video download: ${response.status}`);
+      const file = await response.blob();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      video.src = objectUrl;
+    }
+    video.preload = 'auto';
+    video.load();
+  } catch {
+    failed();
+  }
+}
+video.addEventListener('loadedmetadata', () => {
+  video.controls = true;
+  statusText.textContent = '';
+});
+video.addEventListener('error', failed);
+retry.addEventListener('click', prepareVideo);
+window.addEventListener('load', prepareVideo, {once:true});
+</script>
 </html>
